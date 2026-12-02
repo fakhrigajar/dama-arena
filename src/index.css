@@ -1,0 +1,421 @@
+/*
+  VOICE: axşam turnir zalı — isti, təntənəli, oyunbaz
+  IDEA: işıqlandırılmış arena səhnəsində taxta dama lövhəsi və tablo
+  PICTURE: lövhənin özü — canlı, hərəkətdə olan daşlarla
+  COLOUR + TYPE: tünd şərab fonu, nar qırmızısı vurğu, ağcaqayın/qoz taxtası; Unbounded + Manrope
+  LAYOUT: mərkəzdə səhnə, yanlarda tablo; mobil ekranda başlıq → lövhə → idarəetmə
+*/
+@import '@fontsource/unbounded/latin-500.css';
+@import '@fontsource/unbounded/latin-ext-500.css';
+@import '@fontsource/unbounded/latin-700.css';
+@import '@fontsource/unbounded/latin-ext-700.css';
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-ext-400.css';
+@import '@fontsource/manrope/latin-600.css';
+@import '@fontsource/manrope/latin-ext-600.css';
+@import '@fontsource/manrope/latin-800.css';
+@import '@fontsource/manrope/latin-ext-800.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    scroll-padding-top: 80px;
+  }
+  body {
+    @apply bg-night font-sans text-ivory antialiased;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: clip;
+    background-image:
+      radial-gradient(1200px 600px at 50% -10%, rgba(224, 48, 74, 0.18), transparent 60%),
+      radial-gradient(900px 500px at 100% 30%, rgba(123, 74, 43, 0.18), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+    line-height: 1.08;
+  }
+  :focus-visible {
+    outline: 2px solid #ff6b7f;
+    outline-offset: 2px;
+  }
+  * {
+    min-width: 0;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-extrabold transition duration-150 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-nar text-white shadow-[0_6px_0_#7d1426,0_14px_24px_-10px_rgba(224,48,74,.7)] hover:bg-nar-light active:translate-y-[3px] active:shadow-[0_3px_0_#7d1426];
+  }
+  .btn-ghost {
+    @apply btn border border-ivory/15 bg-white/[0.04] text-ivory hover:border-ivory/30 hover:bg-white/[0.08];
+  }
+  .card {
+    @apply rounded-2xl border border-white/[0.07] bg-wine-deep/70 shadow-[0_20px_40px_-24px_rgba(0,0,0,.8)] backdrop-blur-sm;
+  }
+  .label {
+    @apply text-[13px] font-semibold text-maple/70;
+  }
+
+  /* ——— Jeton ——— */
+  .coin {
+    background: radial-gradient(circle at 35% 30%, #fff1c2 0%, #f5c451 45%, #c78a1c 100%);
+    box-shadow:
+      inset 0 0 0 1.5px rgba(255, 244, 210, 0.55),
+      inset 0 0 0 3px rgba(150, 95, 10, 0.35),
+      0 1px 0 #8a5a10,
+      0 2px 6px -1px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ——— Lövhə ——— */
+  .board-frame {
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.08), transparent 40%),
+      var(--frame);
+    @apply rounded-[18px] shadow-board;
+  }
+  .sq-light {
+    background-color: var(--sq-light);
+    transition: background-color 0.3s ease;
+  }
+  .sq-dark {
+    background-color: var(--sq-dark);
+    transition: background-color 0.3s ease;
+    background-image:
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 7px),
+      radial-gradient(120% 80% at 30% 20%, rgba(255, 255, 255, 0.08), transparent 60%);
+  }
+  /* ——— Daşlar ——— */
+  .piece {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12.5%;
+    height: 12.5%;
+    transition:
+      transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1),
+      opacity 0.2s ease;
+    will-change: transform;
+  }
+  .disc {
+    position: absolute;
+    inset: 11%;
+    border-radius: 9999px;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .disc::before {
+    content: '';
+    position: absolute;
+    inset: 17%;
+    border-radius: 9999px;
+  }
+  .disc::after {
+    content: '';
+    position: absolute;
+    inset: 33%;
+    border-radius: 9999px;
+  }
+  /* Daşların rəngləri dəyişənlərdən gəlir — mövzular faylın sonunda ([data-pieces]) */
+  .disc-white {
+    background: radial-gradient(circle at 35% 28%, var(--w-hi) 0%, var(--w-mid) 50%, var(--w-lo) 100%);
+    box-shadow:
+      inset 0 -2px 0 rgba(0, 0, 0, 0.16),
+      0 3px 0 var(--w-edge),
+      0 7px 12px -3px rgba(0, 0, 0, 0.55);
+  }
+  .disc-white::before {
+    border: 2px solid var(--w-ring);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .disc-white::after {
+    border: 1.5px solid var(--w-ring2);
+  }
+  .disc-black {
+    background: radial-gradient(circle at 35% 28%, var(--b-hi) 0%, var(--b-mid) 52%, var(--b-lo) 100%);
+    box-shadow:
+      inset 0 -2px 0 rgba(0, 0, 0, 0.4),
+      0 3px 0 var(--b-edge),
+      0 7px 12px -3px rgba(0, 0, 0, 0.6);
+  }
+  .disc-black::before {
+    border: 2px solid var(--b-ring);
+  }
+  .disc-black::after {
+    border: 1.5px solid var(--b-ring2);
+  }
+  .disc-white .crown {
+    color: var(--w-crown);
+  }
+  .disc-black .crown {
+    color: var(--b-crown);
+  }
+  .disc.is-selected {
+    transform: translateY(-4px) scale(1.04);
+  }
+  .disc-white.is-selected {
+    box-shadow:
+      0 0 0 3px var(--w-sel),
+      0 7px 0 var(--w-edge),
+      0 14px 18px -4px rgba(0, 0, 0, 0.6);
+  }
+  .disc-black.is-selected {
+    box-shadow:
+      0 0 0 3px var(--b-sel),
+      0 7px 0 var(--b-edge),
+      0 14px 18px -4px rgba(0, 0, 0, 0.6);
+  }
+  /* Sürüklənən daş: bir az böyüyür və lövhədən qalxmış kimi kölgə salır */
+  .disc.is-dragging {
+    transform: scale(1.12);
+    filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.45));
+  }
+  .board-dragging,
+  .board-dragging * {
+    cursor: grabbing !important;
+  }
+  .crown {
+    position: absolute;
+    inset: 26%;
+    z-index: 2;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25));
+  }
+}
+
+/*
+  Ana səhifənin səhnəsi: canlı lövhə arxa qatda perspektivdə uzanır, kənarlara doğru sönür;
+  scrim mətnin arxasını tündləşdirir ki, yazılar lövhənin üstündə oxunsun.
+*/
+.hero {
+  min-height: clamp(560px, calc(100vh - 64px), 860px);
+  min-height: clamp(560px, calc(100svh - 64px), 860px);
+}
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  perspective: 1800px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 62%, transparent 100%);
+}
+.hero-board {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: min(940px, 160vw);
+  transform: translate(-50%, -50%) rotateX(50deg) rotateZ(-12deg);
+  filter: brightness(0.5) saturate(0.85);
+}
+@media (max-width: 639px) {
+  .hero {
+    min-height: 0;
+  }
+  .hero-board {
+    top: 50%;
+    width: 220vw;
+  }
+}
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 58% 44% at 50% 46%, rgba(22, 9, 14, 0.78), rgba(22, 9, 14, 0.3) 70%, transparent),
+    linear-gradient(to bottom, rgba(22, 9, 14, 0.55), transparent 35%);
+}
+.hero-text {
+  text-shadow:
+    0 2px 30px rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Ayarlar səhifəsindəki önizləmə lövhəsi: geniş ekranda ekranın hündürlüyünə sığır */
+@media (min-width: 1024px) {
+  .settings-board {
+    max-width: min(100%, calc(100vh - 140px));
+    max-width: min(100%, calc(100svh - 140px));
+  }
+}
+
+/*
+  Oyun səhifəsinin ölçüləri.
+  Dar ekran: oyunçu tabloları lövhənin üstündə/altındadır, hamısı ekrana sığsın deyə lövhə kiçilir.
+  Geniş ekran (lg): [saat sütunu 148px] [lövhə] [panel]. Lövhə ekranın hündürlüyündən
+  (başlıq 64px + boşluqlar 40px) böyük olmur; səhifənin eni də buna uyğun daralır ki, lövhənin
+  yanında boş yer qalmasın. Əlavə en = saat 148 + panel + 2 aralıq 40 + kənar boşluqlar 48.
+*/
+.play-stage {
+  max-width: min(100%, max(340px, calc(100vh - 240px)), 720px);
+  max-width: min(100%, max(340px, calc(100svh - 240px)), 720px);
+}
+@media (min-width: 1024px) {
+  .play-grid {
+    grid-template-columns: 148px minmax(0, 1fr) 300px;
+  }
+  .play-stage {
+    max-width: max(480px, calc(100vh - 104px));
+    max-width: max(480px, calc(100svh - 104px));
+  }
+  .play-shell {
+    max-width: min(1440px, calc(max(480px, 100vh - 104px) + 536px));
+    max-width: min(1440px, calc(max(480px, 100svh - 104px) + 536px));
+  }
+}
+@media (min-width: 1280px) {
+  .play-grid {
+    grid-template-columns: 148px minmax(0, 1fr) 340px;
+  }
+  .play-shell {
+    max-width: min(1440px, calc(max(480px, 100vh - 104px) + 576px));
+    max-width: min(1440px, calc(max(480px, 100svh - 104px) + 576px));
+  }
+}
+
+/*
+  Daş rəng mövzuları. <html data-pieces="…"> bütün saytdakı daşları dəyişir;
+  istənilən element öz data-pieces atributu ilə bunu yerli olaraq əvəz edə bilər (məs. loqo, önizləmələr).
+  w — ağ tərəf, b — qara tərəf: hi/mid/lo — qradiyent, edge — daşın qalınlığı, ring/ring2 — halqalar,
+  crown — dama tacı, sel — seçilmiş daşın haşiyəsi.
+*/
+:root,
+[data-pieces='klassik'] {
+  --w-hi: #fffdf6;
+  --w-mid: #f3e6cb;
+  --w-lo: #d6bf93;
+  --w-edge: #a88b5c;
+  --w-ring: rgba(140, 100, 55, 0.35);
+  --w-ring2: rgba(140, 100, 55, 0.22);
+  --w-crown: #b51f37;
+  --w-sel: #e0304a;
+  --b-hi: #5a3a41;
+  --b-mid: #2a171c;
+  --b-lo: #120a0c;
+  --b-edge: #070304;
+  --b-ring: rgba(224, 48, 74, 0.5);
+  --b-ring2: rgba(224, 48, 74, 0.28);
+  --b-crown: #f3d9a6;
+  --b-sel: #ff6b7f;
+}
+[data-pieces='kehreba'] {
+  --w-hi: #fff4d6;
+  --w-mid: #f2c46e;
+  --w-lo: #c98a2e;
+  --w-edge: #8a5a1c;
+  --w-ring: rgba(120, 70, 10, 0.38);
+  --w-ring2: rgba(120, 70, 10, 0.22);
+  --w-crown: #6b2d12;
+  --w-sel: #e0304a;
+  --b-hi: #8a5a3c;
+  --b-mid: #5a3420;
+  --b-lo: #2e1a0f;
+  --b-edge: #170b05;
+  --b-ring: rgba(242, 196, 110, 0.55);
+  --b-ring2: rgba(242, 196, 110, 0.3);
+  --b-crown: #f2c46e;
+  --b-sel: #ff6b7f;
+}
+[data-pieces='nar'] {
+  --w-hi: #ffffff;
+  --w-mid: #f7e8eb;
+  --w-lo: #d9bcc3;
+  --w-edge: #a7838c;
+  --w-ring: rgba(155, 40, 57, 0.35);
+  --w-ring2: rgba(155, 40, 57, 0.2);
+  --w-crown: #b51f37;
+  --w-sel: #e0304a;
+  --b-hi: #f0647d;
+  --b-mid: #b51f37;
+  --b-lo: #6e0f20;
+  --b-edge: #3d0710;
+  --b-ring: rgba(255, 222, 228, 0.55);
+  --b-ring2: rgba(255, 222, 228, 0.3);
+  --b-crown: #ffe7b0;
+  --b-sel: #fbf3e4;
+}
+[data-pieces='zumrud'] {
+  --w-hi: #fdfcf4;
+  --w-mid: #e9e6d4;
+  --w-lo: #bfba9e;
+  --w-edge: #8e896b;
+  --w-ring: rgba(40, 90, 70, 0.32);
+  --w-ring2: rgba(40, 90, 70, 0.2);
+  --w-crown: #1f6b4f;
+  --w-sel: #e0304a;
+  --b-hi: #44a07e;
+  --b-mid: #1f6b4f;
+  --b-lo: #0c3326;
+  --b-edge: #051a12;
+  --b-ring: rgba(222, 242, 228, 0.45);
+  --b-ring2: rgba(222, 242, 228, 0.25);
+  --b-crown: #f3e3a6;
+  --b-sel: #ff6b7f;
+}
+[data-pieces='gumus'] {
+  --w-hi: #ffffff;
+  --w-mid: #e1e5ea;
+  --w-lo: #a9b1bb;
+  --w-edge: #7d8590;
+  --w-ring: rgba(60, 70, 85, 0.3);
+  --w-ring2: rgba(60, 70, 85, 0.18);
+  --w-crown: #b51f37;
+  --w-sel: #e0304a;
+  --b-hi: #5f6670;
+  --b-mid: #30353c;
+  --b-lo: #121519;
+  --b-edge: #050607;
+  --b-ring: rgba(200, 210, 225, 0.4);
+  --b-ring2: rgba(200, 210, 225, 0.22);
+  --b-crown: #e6c77a;
+  --b-sel: #ff6b7f;
+}
+
+/* Lövhə rəng mövzuları — sinif adı dinamik qurulduğu üçün @layer xaricindədir (Tailwind silməsin) */
+.theme-qoz {
+  --sq-light: #edd5a8;
+  --sq-dark: #8d5a35;
+  --frame: #3a1d11;
+  --frame-ink: #e9cf9f;
+}
+.theme-nar {
+  --sq-light: #f5dcd2;
+  --sq-dark: #9b2839;
+  --frame: #2b0b15;
+  --frame-ink: #f5d2c8;
+}
+.theme-mermer {
+  --sq-light: #ece8e1;
+  --sq-dark: #5d646e;
+  --frame: #202329;
+  --frame-ink: #d9d4cb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .disc {
+    transition: none !important;
+  }
+  .animate-pulseRing,
+  .animate-pop,
+  .animate-rise {
+    animation: none !important;
+  }
+  .sq-light,
+  .sq-dark,
+  .settings-motion {
+    transition: none !important;
+  }
+}
