@@ -253,14 +253,15 @@
 
 /*
   Oyun səhifəsinin ölçüləri.
-  Dar ekran: oyunçu tabloları lövhənin üstündə/altındadır, hamısı ekrana sığsın deyə lövhə kiçilir.
+  Dar ekran: lövhənin üstündə rəqibin saatı, altında öz saatın və menyu düyməsi (başlıq 64px +
+  saatlar və boşluqlar ~130px); hamısı ekrana sığsın deyə lövhə lazım olanda kiçilir.
   Geniş ekran (lg): [saat sütunu 148px] [lövhə] [panel]. Lövhə ekranın hündürlüyündən
   (başlıq 64px + boşluqlar 40px) böyük olmur; səhifənin eni də buna uyğun daralır ki, lövhənin
   yanında boş yer qalmasın. Əlavə en = saat 148 + panel + 2 aralıq 40 + kənar boşluqlar 48.
 */
 .play-stage {
-  max-width: min(100%, max(340px, calc(100vh - 240px)), 720px);
-  max-width: min(100%, max(340px, calc(100svh - 240px)), 720px);
+  max-width: min(100%, max(320px, calc(100vh - 196px)), 720px);
+  max-width: min(100%, max(320px, calc(100svh - 196px)), 720px);
 }
 @media (min-width: 1024px) {
   .play-grid {

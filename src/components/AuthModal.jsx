@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from './ui.jsx';
 import { Coin } from './Coin.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { GIFT } from '../lib/accounts.js';
+import { GIFT, POT, STAKE } from '../lib/economy.js';
 
 function Field({ id, label, type = 'text', value, onChange, autoComplete, hint }) {
   return (
@@ -87,8 +87,8 @@ export default function AuthModal({ tab, onTab, onClose }) {
         <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#ffcf73]/25 bg-[#ffcf73]/[0.07] p-3 text-[14px] text-maple/85">
           <Coin className="h-8 w-8" />
           <span>
-            Yeni hesaba ilk girişdə <b className="text-[#ffcf73]">{GIFT} jeton</b> hədiyyə. Hər oyun 10 jetondur — qalib ortadakı
-            hamısını alır.
+            Yeni hesaba <b className="text-[#ffcf73]">{GIFT} jeton</b> hədiyyə. Onlayn oyunda hər oyunçu ortaya {STAKE} jeton
+            qoyur — qalib {POT} jetonu alır.
           </span>
         </div>
       )}
@@ -124,9 +124,6 @@ export default function AuthModal({ tab, onTab, onClose }) {
         <button type="submit" className="btn-primary w-full" disabled={busy || !username || !password}>
           {busy ? 'Yoxlanılır…' : isRegister ? 'Hesab yarat' : 'Daxil ol'}
         </button>
-        <p className="text-center text-[13px] text-maple/50">
-          Hesablar yalnız bu brauzerdə saxlanılır — başqa cihazda görünməyəcək.
-        </p>
       </form>
     </Modal>
   );

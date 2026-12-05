@@ -1,6 +1,7 @@
 import { Disc } from './Board.jsx';
 import { Icon } from './ui.jsx';
 import AccountMenu from './AccountMenu.jsx';
+import { ACCOUNTS, STORE } from '../config.js';
 
 // collapse: dar ekranda yalnız nişan (başlıqda yer azdır)
 export function Logo({ className = '', collapse = false }) {
@@ -28,13 +29,14 @@ const NAV = [
   { id: 'qaydalar', href: '#qaydalar', label: 'Qaydalar', icon: 'rules', iconCls: 'sm:hidden', textCls: 'sr-only sm:not-sr-only' },
   { id: 'magaza', href: '#magaza', label: 'Mağaza', icon: 'bag', iconCls: 'lg:hidden', textCls: 'sr-only lg:not-sr-only' },
   { id: 'ayarlar', href: '#ayarlar', label: 'Ayarlar', icon: 'sliders', iconCls: 'lg:hidden', textCls: 'sr-only lg:not-sr-only' },
-];
+].filter((n) => STORE || n.id !== 'magaza');
 
 export function Header({ route }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-night/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
-        <Logo collapse />
+        {/* Hesab düyməsi olmayanda telefonda da tam ad yerləşir */}
+        <Logo collapse={ACCOUNTS} />
         <div className="flex items-center gap-1.5 sm:gap-3">
         <nav aria-label="Əsas menyu">
           <ul className="flex items-center gap-0.5 sm:gap-1">
@@ -57,7 +59,7 @@ export function Header({ route }) {
             })}
           </ul>
         </nav>
-        <AccountMenu />
+        {ACCOUNTS && <AccountMenu />}
         </div>
       </div>
     </header>
@@ -71,7 +73,7 @@ export function Footer() {
         <div>
           <Logo />
           <p className="mt-2 max-w-[420px] text-[14px] text-maple/60">
-            Brauzerdə dama oyunu. Reklam yoxdur — lövhə, rəqib və ortaya qoyulan jetonlar.
+            Onlayn dama: real rəqiblər, on səviyyəli bot və dostla bir ekranda oyun. Reklam yoxdur.
           </p>
         </div>
         <nav aria-label="Alt menyu" className="flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-semibold text-maple/70">
@@ -81,9 +83,11 @@ export function Footer() {
           <a className="hover:text-ivory" href="#qaydalar">
             Qaydalar
           </a>
-          <a className="hover:text-ivory" href="#magaza">
-            Mağaza
-          </a>
+          {STORE && (
+            <a className="hover:text-ivory" href="#magaza">
+              Mağaza
+            </a>
+          )}
           <a className="hover:text-ivory" href="#ayarlar">
             Ayarlar
           </a>

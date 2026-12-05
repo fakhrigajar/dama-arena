@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 import { Coin, formatTokens, signed } from './Coin.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { STORE } from '../config.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 function when(t) {
@@ -14,7 +15,7 @@ export const initial = (name) => (name ? name[0].toLocaleUpperCase('az') : '?');
 
 // Başlıqda: girişdən əvvəl «Daxil ol», sonra jeton balansı və hesab menyusu
 export default function AccountMenu() {
-  const { user, openAuth, logout } = useAuth();
+  const { user, ready, openAuth, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -32,6 +33,8 @@ export default function AccountMenu() {
     };
   }, [open]);
 
+  // Saxlanmış sessiya hələ yoxlanılır — «Daxil ol» düyməsi bir anlıq görünməsin
+  if (!ready) return <span className="h-10 w-10 shrink-0" aria-hidden="true" />;
   if (!user) {
     return (
       <button
@@ -74,7 +77,9 @@ export default function AccountMenu() {
             </span>
             <div className="min-w-0">
               <div className="truncate text-[16px] font-extrabold">{user.username}</div>
-              <div className="text-[13px] text-maple/55">Bu brauzerdəki hesab</div>
+              <div className="text-[13px] text-maple/55">
+                Onlayn: {user.stats?.online?.w ?? 0} qələbə · {user.stats?.online?.l ?? 0} məğlubiyyət
+              </div>
             </div>
           </div>
 
@@ -85,9 +90,11 @@ export default function AccountMenu() {
             </span>
           </div>
 
-          <a href="#magaza" className="btn-primary mt-3 w-full" onClick={() => setOpen(false)}>
-            <Icon name="bag" /> Jeton al
-          </a>
+          {STORE && (
+            <a href="#magaza" className="btn-primary mt-3 w-full" onClick={() => setOpen(false)}>
+              <Icon name="bag" /> Jeton al
+            </a>
+          )}
 
           <h3 className="mt-4 font-sans text-[13px] font-semibold text-maple/60">Son əməliyyatlar</h3>
           {ledger.length === 0 ? (

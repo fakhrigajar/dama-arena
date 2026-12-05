@@ -1,9 +1,7 @@
 import { Disc } from './Board.jsx';
-import { formatTime } from './PlayerBar.jsx';
+import { LOW_TIME as LOW, formatTime } from './Clock.jsx';
 import { Icon } from './ui.jsx';
 import { Coin } from './Coin.jsx';
-
-const LOW = 20000; // 20 saniyədən az qalanda saat qırmızı olur
 
 // Oyunçunun kvadrat avatarı: kompüter üçün çip ikonu, insan üçün öz rəngində daş
 function Avatar({ info }) {
@@ -49,6 +47,10 @@ function Identity({ info }) {
                 <span key={i} className="h-1 w-1 animate-bounce rounded-full bg-nar-light" style={{ animationDelay: `${i * 0.15}s` }} />
               ))}
             </span>
+          </span>
+        ) : info.offline ? (
+          <span className="inline-flex items-center gap-1.5 text-maple/55">
+            <span className="h-2 w-2 rounded-full bg-maple/40" /> bağlantı kəsilib
           </span>
         ) : (
           <>

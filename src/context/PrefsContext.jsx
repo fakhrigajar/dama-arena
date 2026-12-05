@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { load, save } from '../lib/storage.js';
 import { setSoundEnabled } from '../lib/sound.js';
-import { DEFAULT_SETUP } from '../game/game.js';
+import { DEFAULT_SETUP, normalizeSetup } from '../game/game.js';
 
 const PrefsContext = createContext(null);
 
@@ -17,7 +17,7 @@ const DEFAULT_PREFS = {
 export function PrefsProvider({ children }) {
   const [prefs, setPrefs] = useState(() => {
     const saved = load('prefs', {});
-    const initial = { ...DEFAULT_PREFS, ...saved, setup: { ...DEFAULT_SETUP, ...(saved.setup || {}) } };
+    const initial = { ...DEFAULT_PREFS, ...saved, setup: normalizeSetup(saved.setup) };
     document.documentElement.dataset.pieces = initial.pieces; // ilk çəkilişdə klassik rəng görünməsin
     return initial;
   });

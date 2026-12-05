@@ -3,16 +3,19 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Dama arena — brauzerdə dama (checkers) oyunu. React + Tailwind CSS 3.4",
+  "description": "Dama arena — onlayn dama (checkers): real rəqiblər, 10 səviyyəli bot, dostla bir ekranda. React + Tailwind CSS 3.4 + Node.js",
   "scripts": {
-    "dev": "vite",
+    "dev": "node server/index.js --dev",
     "build": "vite build",
-    "preview": "vite preview",
-    "test": "node scripts/engine.test.js"
+    "start": "node server/index.js",
+    "preview": "vite build && node server/index.js",
+    "test": "node scripts/engine.test.js && node scripts/server.test.js",
+    "levels": "node scripts/levels.js"
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@fontsource/manrope": "^5.3.0",
@@ -22,5 +25,8 @@
     "postcss": "^8.5.3",
     "tailwindcss": "~3.4.19",
     "vite": "^5.4.21"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

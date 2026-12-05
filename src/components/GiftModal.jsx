@@ -1,5 +1,6 @@
 import { Modal } from './ui.jsx';
 import { Coin } from './Coin.jsx';
+import { POT, STAKE } from '../lib/economy.js';
 
 // İlk girişdə bir dəfə göstərilir
 export default function GiftModal({ gift, onClose }) {
@@ -20,7 +21,8 @@ export default function GiftModal({ gift, onClose }) {
           <p className="mt-2 font-display text-[44px] font-bold leading-none text-[#ffcf73]">+{gift.amount}</p>
           <p className="mt-1 text-[15px] text-maple/70">jeton balansına əlavə olundu</p>
           <p className="mx-auto mt-4 max-w-[360px] text-[14px] text-maple/60">
-            Hər oyunda iki oyunçu ortaya 10 jeton qoyur — qalib hamısını alır, heç-heçədə hər kəsə qaytarılır.
+            Onlayn oyunda hər oyunçu ortaya {STAKE} jeton qoyur — qalib {POT} jetonu alır, heç-heçədə jetonlar qaytarılır. Botla
+            oyun pulsuzdur.
           </p>
           <div className="mt-6 grid gap-2 min-[420px]:grid-cols-2">
             <a href="#oyna" className="btn-primary" onClick={onClose}>

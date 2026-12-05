@@ -43,7 +43,7 @@ export function Segmented({ label, value, options, onChange, name }) {
           return (
             <label
               key={o.value}
-              className={`flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-lg px-2 py-1.5 text-center transition focus-within:ring-2 focus-within:ring-nar-light ${
+              className={`flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-lg px-2 py-1.5 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-nar-light ${
                 on ? 'bg-ivory text-ebony shadow' : 'text-ivory/80 hover:bg-white/[0.06]'
               }`}
             >
@@ -154,6 +154,22 @@ export function Icon({ name, className = 'h-5 w-5' }) {
         <circle cx="12" cy="12" r="4.5" />
       </>
     ),
+    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" />
+      </>
+    ),
+    copy: (
+      <>
+        <rect x="9" y="9" width="11" height="11" rx="2" />
+        <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" />
+      </>
+    ),
+    share: <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" />,
+    close: <path d="M6 6l12 12M18 6 6 18" />,
+    handshake: <path d="M3 12l4-4 4 2 3-2 3 1 4 3M7 16l2.5 2.5M10 14l3 3M13 12l3 3M3 12l4 4M21 12l-3.5 3.5-1.5-.5" />,
   };
   return (
     <svg

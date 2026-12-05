@@ -79,6 +79,13 @@ export function playSound(name, { force = false } = {}) {
         tone(c, t, 523, 0.25, 0.1, 'sine');
         tone(c, t + 0.18, 523, 0.3, 0.1, 'sine');
         break;
+      case 'start': // onlayn rəqib tapıldı
+        tone(c, t, 523, 0.14, 0.12);
+        tone(c, t + 0.09, 784, 0.24, 0.12);
+        break;
+      case 'notify': // heç-heçə və ya revanş təklifi
+        tone(c, t, 880, 0.2, 0.08, 'sine');
+        break;
       default:
         break;
     }

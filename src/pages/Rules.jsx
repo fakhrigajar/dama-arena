@@ -1,5 +1,6 @@
 import Board from '../components/Board.jsx';
 import { initialBoard } from '../game/engine.js';
+import { ACCOUNTS } from '../config.js';
 
 const sq = (n) => (8 - Number(n[1])) * 8 + 'abcdefgh'.indexOf(n[0]);
 function pos({ w = [], W = [], b = [], B = [] }) {
@@ -155,7 +156,12 @@ export default function Rules({ theme, onStart }) {
                 </li>
                 <li>
                   <b className="text-ivory">Heç-heçə</b> — eyni mövqe üç dəfə təkrarlananda, yaxud uzun müddət yalnız
-                  damalarla oynanılıb heç bir daş vurulmayanda.
+                  damalarla oynanılıb heç bir daş vurulmayanda. Onlayn oyunda oyunçular heç-heçəyə razılaşa da bilər.
+                </li>
+                <li>
+                  <b className="text-ivory">Onlayn oyun</b> — saat ilk iki gedişdən sonra işə düşür. İlk gedişlər 30 saniyədə
+                  edilməsə, oyun ləğv olunur{ACCOUNTS && ' və jetonlar qaytarılır'}. Bağlantısı kəsilən oyunçu bir dəqiqəyə
+                  qayıtmasa, uduzur.
                 </li>
               </ul>
             </div>

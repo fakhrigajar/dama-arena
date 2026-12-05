@@ -11,6 +11,7 @@ import {
   isKing,
   WHITE,
 } from './engine.js';
+import { DEFAULT_LEVEL, normalizeLevel } from './levels.js';
 
 export const CLOCKS = {
   none: null,
@@ -20,18 +21,36 @@ export const CLOCKS = {
 };
 
 export const DEFAULT_SETUP = {
-  mode: 'ai', // 'ai' | 'local'
+  mode: 'ai', // 'ai' (bot) | 'local' (dostla bir ekranda) | 'online'
   variant: 'russian', // 'russian' | 'english'
-  side: 'white', // 'white' | 'black' | 'random'
-  level: 'medium', // 'easy' | 'medium' | 'hard'
-  clock: 'none', // CLOCKS açarı
+  side: 'white', // 'white' | 'black' | 'random' — botla oyunda
+  level: DEFAULT_LEVEL, // 1…10 (bax: levels.js)
+  clock: 'none', // CLOCKS açarı — botla və dostla oyunda
+  onlineClock: 'blitz', // onlayn oyun həmişə saatlıdır
 };
+
+const MODES = ['ai', 'local', 'online'];
+const SIDES = ['white', 'black', 'random'];
+
+// Yadda saxlanmış (bəlkə köhnə versiyadan qalmış) parametrləri qaydaya salır
+export function normalizeSetup(setup = {}) {
+  const s = { ...DEFAULT_SETUP, ...setup };
+  return {
+    ...s,
+    mode: MODES.includes(s.mode) ? s.mode : DEFAULT_SETUP.mode,
+    variant: VARIANTS[s.variant] ? s.variant : DEFAULT_SETUP.variant,
+    side: SIDES.includes(s.side) ? s.side : DEFAULT_SETUP.side,
+    level: normalizeLevel(s.level),
+    clock: s.clock in CLOCKS ? s.clock : DEFAULT_SETUP.clock,
+    onlineClock: CLOCKS[s.onlineClock] ? s.onlineClock : DEFAULT_SETUP.onlineClock,
+  };
+}
 
 // İndekslər: 0 — ağ, 1 — qara
 export const si = (side) => (side === WHITE ? 0 : 1);
 
 export function createGame(setupIn, now = Date.now()) {
-  const setup = { ...DEFAULT_SETUP, ...setupIn };
+  const setup = normalizeSetup(setupIn);
   const humanSide =
     setup.side === 'random' ? (Math.random() < 0.5 ? 1 : -1) : setup.side === 'black' ? -1 : 1;
   const v = VARIANTS[setup.variant];
@@ -143,7 +162,6 @@ export function serialize(game, now = Date.now()) {
     paths: game.moves.map((m) => m.path),
     clocks,
     result: game.result,
-    stake: game.stake || null,
   };
 }
 
@@ -161,7 +179,6 @@ export function deserialize(data, now = Date.now()) {
     clocks: data.clocks ? data.clocks.slice() : g.clocks,
     turnStartedAt: now,
     result: data.result || g.result,
-    stake: data.stake || null, // ortaya qoyulan jetonlar (bax: context/AuthContext.jsx)
   };
 }
 
@@ -172,4 +189,7 @@ export const REASONS = {
   resign: 'Rəqib təslim oldu',
   repetition: 'Eyni mövqe üç dəfə təkrarlandı',
   quiet: 'Uzun müddət nə vurma, nə də sadə daş gedişi oldu',
+  agreement: 'Razılaşma ilə',
+  abandon: 'Rəqib oyunu tərk etdi',
+  abort: 'İlk gedişlər edilmədi — oyun ləğv olundu',
 };

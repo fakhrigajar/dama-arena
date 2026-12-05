@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { samePath } from '../game/engine.js';
 import { createGame, playMove, isAiTurn, remainingTime, serialize, deserialize, si } from '../game/game.js';
 import { requestAiMove } from '../game/aiClient.js';
 import { useAnimator } from './useAnimator.js';
-import { load, save, recordResult, loadStats } from '../lib/storage.js';
+import { useSelection } from './useSelection.js';
+import { load, save } from '../lib/storage.js';
 import { playSound } from '../lib/sound.js';
-
-const EMPTY = new Set();
 
 function initialGame(defaultSetup, storageKey) {
   const saved = storageKey ? deserialize(load(storageKey, null)) : null;
@@ -15,23 +14,18 @@ function initialGame(defaultSetup, storageKey) {
 }
 
 /**
- * Oyunun bütün məntiqi: seçim, gedişlər, kompüter, saat, geri alma, ipucu, statistika.
- * storageKey/statsKey — hər hesabın öz oyunu və statistikası (null: heç nə yadda saxlanmır).
- * onFinish(game) — oyun bitəndə bir dəfə çağırılır (jetonların ödənməsi üçün).
- * needStake — jetonsuz oyun oynanmır: stavka qoyulana qədər lövhə, kompüter və saat dayanır.
+ * Bu cihazda oynanılan oyun: botla və ya dostla bir ekranda (jetonsuz).
+ * active — oyun ekranda görünür: bot yalnız onda gediş edir, saat da yalnız onda işləyir.
+ * storageKey — yarımçıq oyun səhifə yenilənəndə davam etsin.
+ * onFinish(game) — oyun bitəndə bir dəfə çağırılır (statistika üçün).
  */
-export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKey = 'stats', onFinish, needStake = false }) {
+export function useDamaGame({ defaultSetup, active, storageKey, onFinish }) {
   const [game, setGame] = useState(() => initialGame(defaultSetup, storageKey));
-  const live = !needStake || !!game.stake; // oyun həqiqətən başlayıbmı
   const [past, setPast] = useState([]);
-  const [sel, setSel] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [hint, setHint] = useState(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [stats, setStats] = useState(() => loadStats(statsKey));
-  const onFinishRef = useRef(onFinish);
-  onFinishRef.current = onFinish;
   const [showResult, setShowResult] = useState(false);
   const { anim, animate, cancel } = useAnimator();
 
@@ -39,6 +33,8 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
   gameRef.current = game;
   const pastRef = useRef(past);
   pastRef.current = past;
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const tokenRef = useRef(0);
   const recordedRef = useRef(null);
   const hintTimer = useRef(null);
@@ -49,7 +45,6 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
       const base = gameRef.current;
       if (base.result) return;
       const next = playMove(base, move, Date.now());
-      setSel(null);
       setHint(null);
       animate(base, move, {
         startAt,
@@ -64,9 +59,13 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
     [animate],
   );
 
-  // ——— Kompüterin növbəsi ———
+  const humanTurn =
+    active && !game.result && !anim && !thinking && (game.setup.mode === 'local' || game.turn === game.humanSide);
+  const { view, clickSquare, clearSelection } = useSelection({ legal: game.legal, enabled: humanTurn, commit });
+
+  // ——— Botun növbəsi ———
   useEffect(() => {
-    if (!active || !live || anim || !isAiTurn(game)) return undefined;
+    if (!active || anim || !isAiTurn(game)) return undefined;
     const token = ++tokenRef.current;
     let timer;
     setThinking(true);
@@ -88,15 +87,26 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
     };
   }, [game, anim, active, commit]);
 
-  // ——— Saat ———
+  // ——— Saat: oyun ekranda deyilsə, dayanır ———
+  const pausedAt = useRef(null);
   useEffect(() => {
-    if (!game.clocks || game.result || !live) return undefined;
+    if (!game.clocks || game.result) return undefined;
+    if (!active) {
+      pausedAt.current ??= Date.now();
+      return undefined;
+    }
+    if (pausedAt.current !== null) {
+      const paused = Date.now() - pausedAt.current;
+      pausedAt.current = null;
+      setGame((g) => ({ ...g, turnStartedAt: g.turnStartedAt + paused }));
+    }
+    setNow(Date.now());
     const iv = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(iv);
-  }, [game.clocks, game.result, live]);
+  }, [game.clocks, game.result, active]);
 
   useEffect(() => {
-    if (!game.clocks || game.result || anim || !live) return;
+    if (!active || !game.clocks || game.result || anim) return;
     if (remainingTime(game, game.turn, now) <= 0) {
       tokenRef.current++;
       setThinking(false);
@@ -106,18 +116,17 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
         clocks: g.clocks.map((c, i) => (i === si(g.turn) ? 0 : c)),
       }));
     }
-  }, [now, game, anim]);
+  }, [now, game, anim, active]);
 
   // ——— Nəticə: statistika + səs (hər oyun üçün bir dəfə) ———
   useEffect(() => {
     if (!game.result || recordedRef.current === game.startedAt) return;
     recordedRef.current = game.startedAt;
-    setStats(recordResult(game, statsKey));
     onFinishRef.current?.(game);
     const { winner } = game.result;
     const humanWon = game.setup.mode === 'local' || winner === game.humanSide;
     playSound(winner === 0 ? 'draw' : humanWon ? 'win' : 'lose');
-  }, [game, statsKey]);
+  }, [game]);
 
   useEffect(() => {
     if (!game.result) {
@@ -133,106 +142,39 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
     if (!anim && storageKey) save(storageKey, serialize(game));
   }, [game, anim, storageKey]);
 
-  // ——— Seçim və mümkün gedişlər ———
-  const humanTurn =
-    live && !game.result && !anim && !thinking && (game.setup.mode === 'local' || game.turn === game.humanSide);
-
-  const view = useMemo(() => {
-    if (!humanTurn) return { movable: EMPTY, prefix: null, cands: [], hops: EMPTY, finals: EMPTY };
-    const movable = new Set(game.legal.map((m) => m.from));
-    const prefix = sel || (movable.size === 1 ? [[...movable][0]] : null);
-    const cands = prefix ? game.legal.filter((m) => prefix.every((s, i) => m.path[i] === s)) : [];
-    const hops = new Set(
-      cands.filter((m) => m.path.length > prefix.length).map((m) => m.path[prefix.length]),
-    );
-    const finals = new Set(cands.map((m) => m.to));
-    return { movable, prefix, cands, hops, finals };
-  }, [humanTurn, game.legal, sel]);
-
-  // dropped: daş sürüklənib bu xanaya buraxılıb — animasiya buradan davam edir
-  const clickSquare = useCallback(
-    (s, { dropped = false } = {}) => {
-      if (!humanTurn) return;
-      const { movable, prefix, cands, hops } = view;
-      const midCapture = sel && sel.length > 1;
-
-      if (!midCapture && movable.has(s)) {
-        if (sel && sel[0] === s) setSel(null);
-        else {
-          setSel([s]);
-          playSound('select');
-        }
-        return;
-      }
-      if (prefix) {
-        if (hops.has(s)) {
-          const c2 = cands.filter((m) => m.path[prefix.length] === s);
-          if (c2.length === 1) return commit(c2[0], dropped ? prefix.length : 0);
-          setSel([...prefix, s]);
-          playSound('select');
-          return;
-        }
-        const byFinal = cands.filter((m) => m.to === s);
-        if (byFinal.length === 1) return commit(byFinal[0], dropped ? byFinal[0].path.length - 1 : 0);
-        if (byFinal.length > 1) {
-          // Eyni xanaya bir neçə yol var — ortaq hissəni seçib, qalanını oyunçuya saxlayırıq
-          let common = byFinal[0].path;
-          for (const m of byFinal) {
-            let k = 0;
-            while (k < common.length && m.path[k] === common[k]) k++;
-            common = common.slice(0, k);
-          }
-          if (common.length > prefix.length) setSel(common);
-          return;
-        }
-      }
-      if (!midCapture) setSel(null);
-    },
-    [humanTurn, view, sel, commit],
-  );
-
   // ——— Əmrlər ———
-  // stakeFor(humanSide) — yeni oyunun jeton məlumatı (tərəflər oyun yarananda bəlli olur)
   const newGame = useCallback(
-    (setup, stakeFor) => {
+    (setup) => {
       cancel();
       tokenRef.current++;
       clearTimeout(hintTimer.current);
+      pausedAt.current = null;
       setThinking(false);
       setPast([]);
-      setSel(null);
+      clearSelection();
       setHint(null);
       setShowResult(false);
-      const g0 = createGame(setup || gameRef.current.setup);
-      setGame({ ...g0, stake: stakeFor ? stakeFor(g0.humanSide) : null });
+      setGame(createGame(setup || gameRef.current.setup));
     },
-    [cancel],
+    [cancel, clearSelection],
   );
 
-  // Yarımçıq buraxılan oyunun nəticəsi statistikaya yazılsın
-  const recordAbandoned = useCallback(
-    (g, result) => setStats(recordResult({ ...g, result }, statsKey)),
-    [statsKey],
-  );
-
-  // Jetonlu oyun bitəndən sonra geri almaq olmaz — nəticə artıq ödənib
-  const canUndo = !anim && game.setup.clock === 'none' && past.length > 0 && !(game.result && game.stake);
+  const canUndo = !anim && game.setup.clock === 'none' && past.length > 0;
 
   const undo = useCallback(() => {
     if (anim || gameRef.current.setup.clock !== 'none') return;
-    if (gameRef.current.result && gameRef.current.stake) return;
     const stack = [...pastRef.current];
     let target = stack.pop();
     if (!target) return;
-    // Kompüterə qarşı oyunda öz gedişinə qədər geri qayıdırıq
+    // Botla oyunda öz gedişinə qədər geri qayıdırıq
     while (isAiTurn(target) && stack.length) target = stack.pop();
     tokenRef.current++;
     setThinking(false);
-    setSel(null);
+    clearSelection();
     setHint(null);
     setPast(stack);
     setGame({ ...target, turnStartedAt: Date.now() });
-  }, [anim]);
+  }, [anim, clearSelection]);
 
   const resign = useCallback(() => {
     const g = gameRef.current;
@@ -260,6 +202,7 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
   useEffect(() => () => clearTimeout(hintTimer.current), []);
 
   return {
+    kind: 'local',
     game,
     anim,
     thinking,
@@ -267,15 +210,12 @@ export function useDamaGame({ defaultSetup, active, storageKey = 'game', statsKe
     view,
     hint,
     hintLoading,
-    now: anim ? anim.startedAt : now,
-    stats,
+    timeOf: (side) => remainingTime(game, side, anim ? anim.startedAt : now),
     showResult,
     setShowResult,
     canUndo,
     clickSquare,
-    live,
     newGame,
-    recordAbandoned,
     undo,
     resign,
     askHint,

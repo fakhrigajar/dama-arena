@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Icon, Modal } from '../components/ui.jsx';
+import { Modal } from '../components/ui.jsx';
 import { Coin, formatTokens as fmt, signed } from '../components/Coin.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { STAKE } from '../lib/accounts.js';
-import { BEST_VALUE, DEMO_PAYMENTS, PACKS, bonusPercent, formatUsd, purchasePack } from '../lib/store.js';
+import { BEST_VALUE, GIFT, PACKS, POT, STAKE, bonusPercent, formatUsd } from '../lib/economy.js';
 
 // Paket böyüdükcə sikkə yığını da böyüyür
 const STACKS = [
@@ -30,17 +29,22 @@ function CoinStack({ level }) {
   );
 }
 
-function Checkout({ pack, user, onClose, onPaid }) {
+function Checkout({ pack, user, onClose }) {
+  const { purchase } = useAuth();
   const [state, setState] = useState('confirm'); // confirm | processing | done
+  const [error, setError] = useState('');
   const busy = state === 'processing';
 
   const pay = async () => {
     setState('processing');
-    const r = await purchasePack(pack);
-    if (r.ok) {
-      onPaid(pack, r.orderId);
+    setError('');
+    try {
+      await purchase(pack.id);
       setState('done');
-    } else setState('confirm');
+    } catch (e) {
+      setError(e.message);
+      setState('confirm');
+    }
   };
 
   return (
@@ -95,10 +99,9 @@ function Checkout({ pack, user, onClose, onPaid }) {
             </div>
           </dl>
 
-          {DEMO_PAYMENTS && (
-            <p className="mt-4 rounded-xl border border-[#ffcf73]/30 bg-[#ffcf73]/[0.07] p-3 text-[13px] text-maple/80">
-              <b className="text-[#ffcf73]">Demo ödəniş.</b> Real ödəniş sistemi qoşulmayıb: pul çıxılmır, kart məlumatı soruşulmur —
-              jetonlar test üçün dərhal hesabına yazılır.
+          {error && (
+            <p role="alert" className="mt-4 rounded-lg bg-nar/15 px-3 py-2 text-[14px] font-semibold text-nar-light">
+              {error}
             </p>
           )}
 
@@ -117,7 +120,7 @@ function Checkout({ pack, user, onClose, onPaid }) {
 }
 
 export default function Store() {
-  const { user, openAuth, creditPurchase } = useAuth();
+  const { user, openAuth } = useAuth();
   const [checkout, setCheckout] = useState(null);
   const purchases = (user?.ledger || []).filter((e) => e.type === 'purchase').slice(0, 5);
 
@@ -136,7 +139,8 @@ export default function Store() {
           <div>
             <h1 className="text-[36px] font-medium sm:text-[52px]">Mağaza</h1>
             <p className="mt-3 max-w-[620px] text-[17px] text-maple/80">
-              Jeton al və oyuna qoşul. Hər oyunda iki oyunçu ortaya {STAKE} jeton qoyur — qalib ortadakı {STAKE * 2} jetonu alır.
+              Jetonlar onlayn oyunlar üçündür: hər oyunda iki oyunçu ortaya {STAKE} jeton qoyur, qalib ortadakı {POT} jetonu alır.
+              Botla və dostla bir ekranda oyun pulsuzdur.
             </p>
           </div>
 
@@ -151,23 +155,13 @@ export default function Store() {
             </div>
           ) : (
             <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center lg:max-w-[440px]">
-              <p className="flex-1 text-[14px] text-maple/75">Jeton almaq üçün hesabına daxil ol. Yeni hesaba 100 jeton hədiyyə.</p>
+              <p className="flex-1 text-[14px] text-maple/75">Jeton almaq üçün hesabına daxil ol. Yeni hesaba {GIFT} jeton hədiyyə.</p>
               <button type="button" className="btn-primary shrink-0" onClick={() => openAuth('login')}>
                 Daxil ol
               </button>
             </div>
           )}
         </div>
-
-        {DEMO_PAYMENTS && (
-          <p className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#ffcf73]/25 bg-[#ffcf73]/[0.06] px-4 py-3 text-[14px] text-maple/80">
-            <Icon name="bulb" className="mt-0.5 h-5 w-5 shrink-0 text-[#ffcf73]" />
-            <span>
-              <b className="text-ivory">Demo rejim.</b> Real ödəniş sistemi hələ qoşulmayıb — alış simulyasiya olunur, pul çıxılmır,
-              kart məlumatı soruşulmur.
-            </span>
-          </p>
-        )}
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PACKS.map((p, i) => {
@@ -197,7 +191,7 @@ export default function Store() {
           })}
         </div>
         <p className="mt-3 text-[13px] text-maple/45">
-          «Daha çox jeton» — ən kiçik paketlə müqayisədə 1 dollara düşən jeton. Jetonlar yalnız bu brauzerdəki hesabda saxlanılır.
+          «Daha çox jeton» — ən kiçik paketlə müqayisədə 1 dollara düşən jeton.
         </p>
 
         {purchases.length > 0 && (
@@ -222,14 +216,7 @@ export default function Store() {
         )}
       </div>
 
-      {checkout && user && (
-        <Checkout
-          pack={checkout}
-          user={user}
-          onClose={() => setCheckout(null)}
-          onPaid={(pack, orderId) => creditPurchase(user.id, pack, orderId)}
-        />
-      )}
+      {checkout && user && <Checkout pack={checkout} user={user} onClose={() => setCheckout(null)} />}
     </main>
   );
 }
